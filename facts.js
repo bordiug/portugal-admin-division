@@ -1,4 +1,5 @@
 // What each district and island is known for. Every text continues the sentence "Sabias que…".
+// The link is kept here for teachers and editors only: the lesson shows the name of the source, never the link.
 // key: CAOP code of the district or island; value: list of [text in Portuguese, name of the source, link, municipalities where the text also appears]
 window.FACTS = {
   // ---- mainland districts

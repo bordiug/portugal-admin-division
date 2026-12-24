@@ -28,5 +28,5 @@ You need QGIS 3.44.11 for Windows (the script uses its Python and its world map)
 
 - Boundaries: CAOP 2025, Direção-Geral do Território.
 - Population: INE, 2025.
-- Facts about places: the source is linked in each fact card.
+- Facts about places: each fact card names its source, and the links are in `facts.js`. The lesson itself has no links to other sites, so children cannot leave it by accident.
 - Neighbouring countries: Natural Earth.
