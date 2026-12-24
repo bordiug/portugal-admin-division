@@ -97,8 +97,8 @@ input:not([type=checkbox],[type=radio]),select{width:100%;background:#fff;border
   <label for="sf">Freguesia<select id="sf"></select></label>
   <label for="place">Nome da escola ou do lugar (opcional)<input id="place" maxlength="40" autocomplete="off"></label>
   <fieldset><legend>Como passam os slides?</legend>
-   <label class="tick" for="auto"><input type="radio" name="passo" id="auto" checked>Sozinhos, como um filme</label>
-   <label class="tick" for="manual"><input type="radio" name="passo" id="manual">Só quando eu carregar em «Seguinte»</label></fieldset>
+   <label class="tick" for="auto"><input type="radio" name="advance" id="auto" checked>Sozinhos, como um filme</label>
+   <label class="tick" for="manual"><input type="radio" name="advance" id="manual">Só quando eu carregar em «Seguinte»</label></fieldset>
 
  </div>
  <div id="find" hidden>
@@ -117,7 +117,7 @@ input:not([type=checkbox],[type=radio]),select{width:100%;background:#fff;border
 <script src="data.js"></script>
 <script>
 {
-// a ligação copiada aponta para o site onde a aula está; dentro do Claude ou no disco, para a página do Claude
+// the copied link points to the site that hosts the lesson; inside Claude or from disk, to the Claude page
 const URL0=/^https?:/.test(location.protocol)&&!/claude/.test(location.host)?location.href.split('#')[0]:'https://claude.ai/artifact/GFXjUPWVjvUK5eZ8fteCch';
 const $=i=>document.getElementById(i), cv=$('c'), main=cv.getContext('2d'), mc=document.createElement('canvas'), mg=mc.getContext('2d');
 let g=main;
@@ -128,7 +128,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt()};`);
 const n1=(n,a,b)=>n+' '+(n==1?a:b), nf=(n,d=0)=>n.toLocaleString('pt-PT',{maximumFractionDigits:d});
 const people=n=>(n>=1e4?'cerca de ':'')+(n>=1e6?nf(n/1e6,1)+' milhões de pessoas':n>=1e4?nf(Math.round(n/1e3))+' mil pessoas':nf(n)+' pessoas');
 
-// ---- geometria. b: a peça principal e o que está perto; all: tudo
+// ---- geometry. b: the main piece and whatever is close to it; all: everything
 const path=rs=>{const p=new Path2D();let v=null,o=[1e9,1e9,-1e9,-1e9];const j=(a,b)=>[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[2],b[2]),Math.max(a[3],b[3])];
  for(const r of rs){let x=0,y=0,b=[1e9,1e9,-1e9,-1e9];for(let i=0;i<r.length;i+=2){x+=r[i];y+=r[i+1];i?p.lineTo(x,y):p.moveTo(x,y);b=j(b,[x,y,x,y])}p.closePath();o=j(o,b);
   if(!v)v=b;else{const s=Math.max(v[2]-v[0],v[3]-v[1]);if(b[0]>v[0]-s&&b[2]<v[2]+s&&b[1]>v[1]-s&&b[3]<v[3]+s)v=j(v,b)}}return{p,b:v,all:o}};
@@ -142,15 +142,15 @@ for(const u of [...D,...M])[...u.kids].sort((a,b)=>a.c[1]-b.c[1]).forEach((v,i)=
 const land=D.filter(u=>u.id<'30'),az=D.filter(u=>u.id>'40'),ma=D.filter(u=>u.id>'30'&&u.id<'40'), isl=u=>u.id>'30';
 const box=us=>us.reduce((b,u)=>[Math.min(b[0],u.b[0]),Math.min(b[1],u.b[1]),Math.max(b[2],u.b[2]),Math.max(b[3],u.b[3])],[1e9,1e9,-1e9,-1e9]);
 const mid=b=>[(b[0]+b[2])/2,(b[1]+b[3])/2];
-// longitude e latitude para as unidades do mapa (a mesma projeção de build_data.py, EPSG:3395)
+// longitude and latitude to map units (same projection as build_data.py, EPSG:3395)
 const ll=(lon,lat)=>{const R=6378137,e=.0818191908426,f=lat*Math.PI/180,s=e*Math.sin(f);return[(R*lon*Math.PI/180+3500000)/20,(5200000-R*Math.log(Math.tan(Math.PI/4+f/2)*((1-s)/(1+s))**(e/2)))/20]};
 const PORT={lis:ll(-9.17,38.695),pdl:ll(-25.66,37.73),fnc:ll(-16.905,32.638)};
-// Funchal, à volta da Ponta de São Lourenço, até ao porto do Porto Santo
+// Funchal, around Ponta de São Lourenço, to the harbour of Porto Santo
 const FERRY=[PORT.fnc,ll(-16.76,32.64),ll(-16.64,32.7),ll(-16.56,32.8),ll(-16.312,33.052)];
 const along=(ps,t)=>{const d=ps.slice(1).map((p,i)=>Math.hypot(p[0]-ps[i][0],p[1]-ps[i][1]));let r=t*d.reduce((a,b)=>a+b,0),i=0;while(i<d.length-1&&r>d[i])r-=d[i++];const q=clamp(r/d[i]);return[ps[i][0]+(ps[i+1][0]-ps[i][0])*q,ps[i][1]+(ps[i+1][1]-ps[i][1])*q]};
 const LB=box(land), LC=mid(LB);
 
-// ---- ilhas em molduras junto ao continente, à mesma escala
+// ---- islands in frames next to the mainland, at the same scale
 const FR={};
 {const H=LB[3]-LB[1],gap=H*.13,pad=H*.035,oc=D.filter(u=>u.id>'47'),ce=D.filter(u=>u.id>'42'&&u.id<'48'),or=D.filter(u=>u.id=='41'||u.id=='42');
  const w=b=>b[2]-b[0],h=b=>b[3]-b[1],bo=box(oc),bc=box(ce),br=box(or),bm=box(ma),R=LB[0]-gap;
@@ -160,7 +160,7 @@ const FR={};
  land.forEach(u=>u.no=[0,0]);M.forEach(u=>u.no=u.up.no);F.forEach(u=>u.no=u.up.no)}
 const NB=[FR.az[0],LB[1],LB[2],LB[3]];
 
-// ---- câmara
+// ---- camera
 let W=1,H=1,dpr=1,cam=null;
 const fit=(b,pad=.12)=>{const w=b[2]-b[0],h=b[3]-b[1];return[(b[0]+b[2])/2,(b[1]+b[3])/2,Math.max(w/(W*(1-2*pad)),h/(H*(1-2*pad)))]};
 const zoom=(a,b)=>{const s=Math.min(W,H),w0=a[2]*s,w1=b[2]*s,dx=b[0]-a[0],dy=b[1]-a[1],d2=dx*dx+dy*dy;
@@ -168,7 +168,7 @@ const zoom=(a,b)=>{const s=Math.min(W,H),w0=a[2]*s,w1=b[2]*s,dx=b[0]-a[0],dy=b[1
  const d=Math.sqrt(d2),q=2,b0=(w1*w1-w0*w0+q*q*d2)/(2*w0*q*d),b1=(w1*w1-w0*w0-q*q*d2)/(2*w1*q*d),r0=Math.log(Math.sqrt(b0*b0+1)-b0),r1=Math.log(Math.sqrt(b1*b1+1)-b1),S=(r1-r0)/Math.SQRT2;
  return t=>{const z=Math.SQRT2*t*S,u=w0/(q*d)*(Math.cosh(r0)*Math.tanh(z+r0)-Math.sinh(r0));return[a[0]+u*dx,a[1]+u*dy,w0*Math.cosh(r0)/Math.cosh(z+r0)/s]}};
 
-// ---- o que está no ecrã: cada valor vai de 0 a 1
+// ---- what is on screen: every value goes from 0 to 1
 const ZERO={asm:1,near:0,D:0,I:0,xD:0,M:0,xM:0,F:0,xF:0,fd:0,fm:0,ff:0,LD:0,LI:0,LM:0,LF:0,aM:0,aF:0,race:0,big:0,cam1:0,junta:0,chain:0,whale:0,ferry:0,ring:0,corvo:0,party:0};
 const LONG={aF:6.5,aM:3,race:9,asm:2.4,chain:3};
 let P={...ZERO,asm:0},from={...P},to={...P},foc={d:null,m:null,f:null},t0=0,cut=false,view=()=>cam,target=()=>fit(NB),anim=false,end=0,dirty=true,ringU=null;
@@ -183,7 +183,7 @@ let K=1,ox=0,oy=0;
 const shape=(u,off,fill,a,pop=0,line='#fff',lw=1.2)=>{if(a<=.01)return;const z=1+.1*Math.sin(Math.PI*pop),k=K*z;
  g.setTransform(dpr*k,0,0,dpr*k,dpr*(ox+(u.c[0]+off[0])*K-u.c[0]*k),dpr*(oy+(u.c[1]+off[1])*K-u.c[1]*k));
  g.globalAlpha=a;g.fillStyle=fill;g.fill(u.p,'evenodd');if(lw){g.strokeStyle=line;g.lineWidth=lw/k;g.stroke(u.p)}};
-// a peça de que se fala fica por cima das outras; DIM apaga a cor das restantes
+// the piece being discussed is drawn above the others; DIM fades the rest
 const DIM=.88,onTop=(us,f)=>f&&us.includes(f)?[...us.filter(u=>u!==f),f]:us;
 const lift=(u,off,a)=>shape(u,off,INK,a*.45,0,INK,9);
 const under=(u,off)=>shape(u,off,QUIET,1,0,QUIET,1);
@@ -195,7 +195,7 @@ const label=(s,[x,y],size,a=1,o={})=>{if(a<.02)return;g.font=`900 ${size}px Nuni
  const w=g.measureText(s).width/2;if(!o.free){x=clamp(x,w+6,W-w-6);const r=[x-w-2,y-size*.55,x+w+2,y+size*.55];if(taken.some(t=>r[0]<t[2]&&r[2]>t[0]&&r[1]<t[3]&&r[3]>t[1]))return;taken.push(r)}
  done=true;g.globalAlpha=a;g.lineJoin='round';if(!o.plain){g.lineWidth=size*.3;g.strokeStyle='#fff';g.strokeText(s,x,y)}g.fillStyle=o.col||INK;g.fillText(s,x,y);g.globalAlpha=1};
 
-// ---- desenhos
+// ---- drawings
 const house=([x,y],s,a,big)=>{if(a<.02)return;const z=s*Math.max(.01,back(a));g.save();g.globalAlpha=clamp(a*2);g.translate(x,y);g.scale(z/100,z/100);
  g.fillStyle='rgba(18,48,77,.25)';g.beginPath();g.ellipse(0,2,big?66:48,10,0,0,7);g.fill();
  g.strokeStyle=INK;g.lineWidth=4;g.lineJoin='round';
@@ -204,15 +204,15 @@ const house=([x,y],s,a,big)=>{if(a<.02)return;const z=s*Math.max(.01,back(a));g.
   g.beginPath();g.moveTo(0,-98);g.lineTo(0,-138);g.stroke();R(0,-138,14,22,'#2f8f4e');R(14,-138,20,22,RED)}
  else{R(-36,-48,72,48,'#fff');T([[-46,-46],[0,-84],[46,-46]],RED);R(-8,-28,16,28,'#1b62ad');R(-28,-34,13,14,BASE);R(15,-34,13,14,BASE)}
  g.restore();g.globalAlpha=1};
-// bolhas com as tarefas de cada um
+// bubbles with the tasks of each council
 const icon=(kind,x,y,r,a)=>{if(a<.02)return;g.save();g.translate(x,y);const z=r/40*Math.max(.01,back(a));g.scale(z,z);g.fillStyle='#fff';g.strokeStyle=INK;g.lineWidth=4;g.lineJoin=g.lineCap='round';g.beginPath();g.arc(0,0,40,0,7);g.fill();g.stroke();
  const L=(q,c,close=1)=>{g.beginPath();q.forEach((v,i)=>i?g.lineTo(...v):g.moveTo(...v));close&&g.closePath();if(c){g.fillStyle=c;g.fill()}g.stroke()};
- if(kind=='livro'){L([[-24,-14],[0,-8],[0,20],[-24,14]],'#58c4d6');L([[24,-14],[0,-8],[0,20],[24,14]],BASE)}
- if(kind=='estrada'){L([[-9,-24],[9,-24],[25,24],[-25,24]],'#6b7f93');g.strokeStyle='#fff';g.setLineDash([8,8]);L([[0,-20],[0,22]],null,0);g.setLineDash([])}
- if(kind=='lixo'){L([[-17,-10],[17,-10],[13,24],[-13,24]],'#5cc08a');L([[-22,-10],[-22,-18],[22,-18],[22,-10]],'#5cc08a');L([[-5,0],[-4,14]],null,0);L([[5,0],[4,14]],null,0)}
- if(kind=='arvore'){L([[-4,4],[4,4],[5,26],[-5,26]],'#b5793f');g.fillStyle='#5cc08a';g.beginPath();g.arc(0,-8,19,0,7);g.fill();g.stroke()}
- if(kind=='baloico'){L([[-22,24],[-12,-20],[12,-20],[22,24]],null,0);L([[-6,-20],[-8,8],[8,8],[6,-20]],null,0);g.strokeStyle=RED;g.lineWidth=7;L([[-9,9],[9,9]],null,0)}
- if(kind=='papel'){L([[-16,-24],[10,-24],[18,-15],[18,24],[-16,24]],'#fff');L([[-8,-8],[9,-8]],null,0);L([[-8,3],[9,3]],null,0);g.fillStyle=RED;g.beginPath();g.arc(9,15,5,0,7);g.fill()}
+ if(kind=='book'){L([[-24,-14],[0,-8],[0,20],[-24,14]],'#58c4d6');L([[24,-14],[0,-8],[0,20],[24,14]],BASE)}
+ if(kind=='road'){L([[-9,-24],[9,-24],[25,24],[-25,24]],'#6b7f93');g.strokeStyle='#fff';g.setLineDash([8,8]);L([[0,-20],[0,22]],null,0);g.setLineDash([])}
+ if(kind=='bin'){L([[-17,-10],[17,-10],[13,24],[-13,24]],'#5cc08a');L([[-22,-10],[-22,-18],[22,-18],[22,-10]],'#5cc08a');L([[-5,0],[-4,14]],null,0);L([[5,0],[4,14]],null,0)}
+ if(kind=='tree'){L([[-4,4],[4,4],[5,26],[-5,26]],'#b5793f');g.fillStyle='#5cc08a';g.beginPath();g.arc(0,-8,19,0,7);g.fill();g.stroke()}
+ if(kind=='swing'){L([[-22,24],[-12,-20],[12,-20],[22,24]],null,0);L([[-6,-20],[-8,8],[8,8],[6,-20]],null,0);g.strokeStyle=RED;g.lineWidth=7;L([[-9,9],[9,9]],null,0)}
+ if(kind=='paper'){L([[-16,-24],[10,-24],[18,-15],[18,24],[-16,24]],'#fff');L([[-8,-8],[9,-8]],null,0);L([[-8,3],[9,3]],null,0);g.fillStyle=RED;g.beginPath();g.arc(9,15,5,0,7);g.fill()}
  g.restore()};
 const plane=(p,ang)=>{g.save();g.translate(...p);g.rotate(ang);g.scale(1.25,1.25);g.fillStyle='#fff';g.strokeStyle=INK;g.lineWidth=1.5;g.beginPath();g.moveTo(16,0);g.quadraticCurveTo(12,-4,4,-3);g.lineTo(-4,-14);g.lineTo(-8,-14);g.lineTo(-4,-3);g.lineTo(-11,-3);g.lineTo(-15,-8);g.lineTo(-18,-8);g.lineTo(-15,0);g.lineTo(-18,8);g.lineTo(-15,8);g.lineTo(-11,3);g.lineTo(-4,3);g.lineTo(-8,14);g.lineTo(-4,14);g.lineTo(4,3);g.quadraticCurveTo(12,4,16,0);g.fill();g.stroke();g.restore()};
 const ship=([x,y],dir,now,s=1)=>{g.save();g.translate(x,y+Math.sin(now/420)*2);g.scale(dir*s,s);g.rotate(Math.sin(now/600)*.05);g.strokeStyle=INK;g.lineWidth=2;g.lineJoin='round';
@@ -238,7 +238,7 @@ const chain=a=>{const {d,m,f}=foc,L=[...(m.id=='4901'?[]:[[f,'Freguesia',f.name]
 const names=(us,a,size,off,cutName)=>[...us].sort((p,q)=>(q.b[2]-q.b[0])*(q.b[3]-q.b[1])-(p.b[2]-p.b[0])*(p.b[3]-p.b[1])).forEach(u=>{const o=off?off(u):[0,0],c=px(u.c,o),h=size*1.05,hw=(u.b[2]-u.b[0])*K/2,hh=(u.b[3]-u.b[1])*K/2,m=px(mid(u.b),o),e=size*u.name.length*.3;
  tryAll(cutName?u.name.replace(/^Ilha (de |da |das |do )?/,''):u.name,cutName&&hw<120?[[m[0],m[1]+hh+h*.8],[m[0],m[1]-hh-h*.8],[m[0]-hw-e*.75,m[1]],[m[0]+hw+e*.75,m[1]],[m[0],m[1]+hh+h*1.9],[m[0],m[1]-hh-h*1.9],[m[0],m[1]+hh+h*3],[m[0],m[1]-hh-h*3]]:[c,[c[0],c[1]-h*.6],[c[0],c[1]+h*.6],[c[0],c[1]-h],[c[0],c[1]+h]],size,a)});
 
-// camada do mapa: só se volta a desenhar quando muda
+// map layer: redrawn only when it changes
 const drawMap=()=>{taken=[];nr=ease(P.near);g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,mc.width,mc.height);const map=1-P.chain;
  if(map>.02){
  g.setTransform(dpr*K,0,0,dpr*K,dpr*ox,dpr*oy);g.globalAlpha=map;g.fillStyle=QUIET;for(const p of N)g.fill(p,'evenodd');flat();
@@ -264,7 +264,7 @@ const drawMap=()=>{taken=[];nr=ease(P.near);g.setTransform(1,0,0,1,0,0);g.clearR
  }
  if(P.chain>.01)chain(P.chain)};
 
-// camada viva: mar, viagens, animais, tarefas
+// live layer: sea, trips, animals, tasks
 const hours=r=>{const s=r*9;return s<3?s:3+(s-3)/6*38};
 const ring=(c,now,col)=>{for(const k of [0,.5]){const q=(now/1700+k)%1;g.globalAlpha=1-q;g.strokeStyle=col;g.lineWidth=5*(1-q)+1;g.beginPath();g.arc(c[0],c[1],8+q*46,0,7);g.stroke()}g.globalAlpha=1};
 let bits=[];
@@ -282,11 +282,11 @@ const draw=now=>{K=1/cam[2];ox=W/2-cam[0]*K;oy=H/2-cam[1]*K;const mv=calm?0:now;
  if(P.whale>.5){whale(px([mid(box(az))[0]-(box(az)[2]-box(az)[0])*.2,box(az)[3]]),clamp(W/700,.6,1.2),now,0);whale(px([mid(box(az))[0]+(box(az)[2]-box(az)[0])*.27,box(az)[1]+(box(az)[3]-box(az)[1])*.25]),clamp(W/800,.5,1),now,.5)}
  if(P.ferry>.5){g.strokeStyle='#fff';g.lineWidth=2.5;g.setLineDash([3,8]);g.beginPath();FERRY.forEach((c,i)=>{const p=px(c);i?g.lineTo(...p):g.moveTo(...p)});g.stroke();g.setLineDash([]);
   for(const c of [FERRY[0],FERRY[4]]){const p=px(c);g.fillStyle=RED;g.strokeStyle='#fff';g.lineWidth=3;g.beginPath();g.arc(p[0],p[1],7,0,7);g.fill();g.stroke()}
-  // 7 s de viagem, 1 s parado em cada porto
+  // 7 s of sailing, 1 s in each harbour
   const c=calm?.22:(now/16000)%1,back2=c>=.5,q=ease(clamp((c%.5)/.4375));ship(px(along(FERRY,back2?1-q:q)),back2?-1:1,mv)}
  if(P.ring>.5&&ringU)ring(px(ringU.c,near(ringU)),mv,'#fff');
  if(P.corvo>.5){const c=px(by['49'].c,by['49'].no);ring(c,mv,RED);label('Corvo',[c[0],c[1]-20],sz,1,{free:1})}
- for(const [k,u,big,ks] of [['cam1',foc.m,1,['livro','estrada','lixo']],['junta',foc.f,0,['arvore','baloico','papel']]])if(P[k]>.01){const [x,y]=px(u.c),r=clamp(Math.min(W,H)*.07,20,42),R=hs*1.35;
+ for(const [k,u,big,ks] of [['cam1',foc.m,1,['book','road','bin']],['junta',foc.f,0,['tree','swing','paper']]])if(P[k]>.01){const [x,y]=px(u.c),r=clamp(Math.min(W,H)*.07,20,42),R=hs*1.35;
    ks.forEach((n,i)=>{const an=-Math.PI/2+(i-1)*1.15,q=clamp(P[k]*2.4-.8-i*.3);icon(n,x+Math.cos(an)*R*1.15,y-hs*.55+Math.sin(an)*R*(i==1&&big?1.12:.8)+Math.sin(mv/500+i)*4,r,q)});house([x,y-sz],hs*.85,P[k],big)}
  if(P.party>.5&&!calm){if(!bits.length)bits=Array.from({length:70},(_,i)=>[Math.random()*W,-Math.random()*H,COL[i%6],1+Math.random()*2,Math.random()*7]);for(const b of bits){b[1]+=b[3];if(b[1]>H+10)continue;g.save();g.translate(b[0]+Math.sin(now/400+b[4])*14,b[1]);g.rotate(now/300+b[4]);g.fillStyle=b[2];g.fillRect(-5,-3,10,6);g.restore()}}else bits=[];
  hud()};
@@ -301,7 +301,7 @@ const frame=now=>{raf=0;if(!cam)return;const t=cut?99:(now-t0)/1000;
  draw(now);if(anim&&t>end){anim=false;dirty=true}tick(now);if(!calm||anim||dirty)kick()};
 const size=()=>{const r=$('map').getBoundingClientRect();W=Math.max(1,r.width);H=Math.max(1,r.height);dpr=Math.min(2,devicePixelRatio||1);cv.width=mc.width=W*dpr;cv.height=mc.height=H*dpr;cam=target();const e=cam;view=()=>e;dirty=true;kick()};
 
-// ---- a escola escolhida
+// ---- the chosen school
 let F0=by['131741'];
 const deD=d=>isl(d)?d.name:'distrito '+({Porto:'do ',Guarda:'da '}[d.name]||'de ')+d.name;
 const order=()=>{const z=add(F0.c,F0.no);for(const l of [M,F])l.map(u=>[Math.hypot(u.c[0]+u.no[0]-z[0],u.c[1]+u.no[1]-z[1]),u]).sort((a,b)=>a[0]-b[0]).forEach(([,u],i)=>u.o=i/l.length)};
@@ -330,7 +330,7 @@ const story=()=>{const f=F0,m=f.up,d=m.up,X={d:d.id,m:m.id,f:f.id},I=isl(d),cv0=
  ]};
 let S=[];
 
-// ---- ecrãs
+// ---- screens
 let mode='setup',i=0,playing=false,left=0,last=0,sel=null;
 const LV=['País','Distrito','Município','Freguesia'];
 $('steps').innerHTML=LV.map((n,l)=>`<li><button data-l="${l}">${n}</button></li>`).join('');
@@ -348,7 +348,7 @@ $('next').onclick=()=>{const e=i==S.length-1;show(e?0:i+1);if(e)setPlay($('auto'
 $('play').onclick=()=>{if(!playing&&i==S.length-1&&left>S[i].dur)show(0);setPlay(!playing)};
 $('steps').onclick=e=>{const b=e.target.closest('button');if(b)show(S.findIndex(s=>s.l==b.dataset.l))};
 
-// ---- preparar a aula
+// ---- lesson setup
 const opt=(us)=>us.map(u=>`<option value="${u.id}">${esc(u.name)}</option>`).join(''),abc=us=>[...us].sort((a,b)=>a.name.localeCompare(b.name,'pt'));
 $('sd').innerHTML=`<optgroup label="Continente">${opt(land)}</optgroup><optgroup label="Açores">${opt(az)}</optgroup><optgroup label="Madeira">${opt(ma)}</optgroup>`;
 const hex=s=>[...new TextEncoder().encode(s)].map(b=>b.toString(16).padStart(2,'0')).join(''),unhex=h=>{try{return new TextDecoder().decode(new Uint8Array(h.match(/../g).map(x=>parseInt(x,16)))).slice(0,40)}catch{return''}};
@@ -363,7 +363,7 @@ $('set').onclick=setup;
 $('link').onclick=async()=>{const u=URL0+'#'+tag(),b=$('link');try{await navigator.clipboard.writeText(u);b.textContent='Link copiado'}catch{$('text').textContent='Link desta aula: '+u}setTimeout(()=>b.textContent='Copiar link desta aula',2500)};
 $('full').onclick=async()=>{try{document.fullscreenElement?await document.exitFullscreen():await document.documentElement.requestFullscreen()}catch{$('full').hidden=true}};
 
-// ---- procurar
+// ---- search
 const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const idx=[...M,...F.filter(u=>u.up.id!='4901')].map(u=>[norm(u.name),u]);
 const search=(q,hits,cb)=>{q.oninput=()=>{const s=norm(q.value.trim()),r=s.length<2?[]:idx.filter(x=>x[0].includes(s)).sort((a,b)=>(b[0].startsWith(s)-a[0].startsWith(s))||a[1].id.length-b[1].id.length||a[0].length-b[0].length).slice(0,6);
@@ -371,7 +371,7 @@ const search=(q,hits,cb)=>{q.oninput=()=>{const s=norm(q.value.trim()),r=s.lengt
  hits.onclick=e=>{const b=e.target.closest('button');if(b){q.value='';hits.innerHTML='';cb(by[b.dataset.u])}}};
 search($('q'),$('hits'),u=>choose(u.kids.length?abc(u.kids)[0]:u));search($('q2'),$('hits2'),u=>pick(u));
 
-// ---- explorar
+// ---- explore
 const pick=u=>{setPlay(false);if(mode!='explore')screen('explore');sel=u;fact('');
  if(!u){words('Encontra a tua casa');$('text').textContent='Toca no mapa, no sítio onde moras, ou escreve o nome. Cada toque abre uma peça mais pequena.';go({b:()=>NB,pad:.08,p:{near:1,D:1,I:1,LD:1}});return}
  const n=u.id.length,m=n>4?u.up:n>2?u:null,d=m?m.up:u;words(u.name);
