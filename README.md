@@ -1,10 +1,12 @@
-# O puzzle de Portugal
+# [▶ Open the lesson](https://bordiug.github.io/portugal-admin-division/)
+
+**O puzzle de Portugal.** Click the link above and the lesson starts in your browser. Nothing to download or install.
 
 An animated lesson for primary school children about how Portugal is organised: the mainland and the islands, 18 districts, 308 municipalities and 3258 parishes (*freguesias*). The lesson itself is in European Portuguese. At the start the teacher picks the district, municipality and parish of their school, and the story uses that place as its example.
 
-## Open the lesson
+## Use it offline
 
-Download `index.html` and `data.js` into the same folder and open `index.html` in a browser. There is nothing to install. An internet connection is only needed for the font.
+Download `index.html` and `data.js` into the same folder and open `index.html` in a browser. Without internet the lesson works the same, only with a different font.
 
 ## Files
 
