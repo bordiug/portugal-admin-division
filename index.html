@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<title>O puzzle de Portugal</title>
+<meta name="claude:search" content="Aula animada para o 1.º ciclo sobre a organização de Portugal: continente e ilhas, distritos, municípios e freguesias. O professor escolhe a freguesia da escola e a história passa a usar esse exemplo. Mapa colorido em movimento sobre um mar azul, com um galo narrador, curiosidades e um mapa para explorar. Atlas interativo e lição em desenho animado.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&display=swap">
+<style>
+:root{color-scheme:light;--sea:#1b62ad;--ink:#12304d;--paper:#fffdf6;--sun:#ffce4a;--red:#d9382c;--soft:#e3eefa}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--sea);color:var(--ink);font:600 17px/1.42 Nunito,"Trebuchet MS",sans-serif;display:grid;grid-template-rows:42% minmax(0,1fr);overflow:hidden}
+#map{position:relative;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#hud{position:absolute;left:18px;bottom:12px;color:#fff;font-weight:900;font-size:clamp(30px,7vw,76px);line-height:1;font-variant-numeric:tabular-nums;pointer-events:none;text-shadow:0 3px 0 #12304d}
+#hud small{display:block;font-size:.34em;line-height:1.3;color:var(--sun)}
+#panel{background:var(--paper);display:flex;flex-direction:column}
+#body{flex:1 1 auto;overflow-y:auto;padding:12px 18px;display:grid;gap:10px;align-content:start}
+#foot{padding:8px 18px 12px;display:grid;gap:8px}
+h1{font-size:clamp(23px,5vw,30px);line-height:1.1;font-weight:900;margin:0;text-wrap:balance}
+h1 span{display:inline-block;animation:word .55s cubic-bezier(.2,1.6,.4,1) backwards}
+@keyframes word{from{opacity:0;transform:translateY(.7em) rotate(-5deg)}}
+#head{display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;align-items:center}
+#head svg{width:52px;display:block;transform-origin:50% 95%;animation:bob 2.6s ease-in-out infinite}
+@keyframes bob{50%{transform:rotate(-4deg) translateY(-3px)}}
+p{margin:0}
+#text b{font-weight:900;color:var(--red)}
+#cur{background:var(--sun);border-radius:16px;padding:10px 14px;animation:pop .5s cubic-bezier(.2,1.5,.4,1) 1.1s backwards}
+#cur b{display:block;font-weight:900}
+@keyframes pop{from{opacity:0;transform:scale(.7)}}
+#steps{display:flex;gap:6px;list-style:none;margin:0;padding:0}
+#steps li{flex:1 1 auto}
+button,input,select{font:800 16px/1.2 Nunito,"Trebuchet MS",sans-serif;color:var(--ink);border:0;border-radius:14px;min-height:44px}
+button{background:var(--soft);padding:8px 14px;cursor:pointer}
+button:hover{background:#cfe2f6}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+#steps button{width:100%;padding:6px 4px;font-size:14px;border-radius:10px}
+#steps button[aria-current=true]{background:var(--sun)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.main{background:var(--red);color:#fff;min-width:104px}
+.main:hover{background:#b92c21}
+#bar{height:6px;border-radius:3px;background:var(--soft);overflow:hidden}
+#bar i{display:block;height:100%;width:0;background:var(--red)}
+label{display:grid;gap:3px;font-size:15px;font-weight:800}
+fieldset{border:0;padding:0;margin:0}legend{font-size:15px;font-weight:800;padding:0}
+input:not([type=checkbox],[type=radio]),select{width:100%;background:#fff;border:2px solid #b9d2ea;padding:8px 12px}
+.tick{display:flex;align-items:center;gap:10px;min-height:44px;font-size:16px}
+.tick input{width:24px;height:24px;min-height:0;accent-color:var(--red);flex:none}
+#form{display:grid;gap:10px}
+.hits{display:grid;gap:6px}
+.hits button{text-align:start}
+.hits small{font-weight:600;font-size:14px}
+[hidden]{display:none!important}
+#src{font-size:13px;color:#456079}
+@media(min-width:900px){
+ body{grid-template:minmax(0,1fr)/420px minmax(0,1fr);font-size:19px}
+ #map{order:2}
+ #body{padding:28px 28px 12px;gap:16px;align-content:center;align-content:safe center}
+ #foot{padding:10px 28px 22px}
+ h1{font-size:34px}#head{grid-template-columns:76px minmax(0,1fr);gap:16px}#head svg{width:76px}
+}
+@media(min-width:1700px){
+ body{grid-template-columns:560px minmax(0,1fr);font-size:24px}
+ h1{font-size:44px}button,input,select{font-size:19px}#steps button{font-size:17px}label,legend{font-size:18px}.tick{font-size:20px}#src{font-size:15px}
+}
+@media(prefers-reduced-motion:reduce){h1 span,#head svg,#cur{animation:none}}
+</style>
+</head>
+<body>
+<div id="map"><canvas id="c" role="img" aria-label="Mapa de Portugal"></canvas><div id="hud" hidden></div></div>
+<section id="panel">
+<div id="body">
+ <ol id="steps" hidden></ol>
+ <div id="head">
+  <svg viewBox="0 0 120 120" aria-hidden="true">
+   <path d="M34 66C8 62 4 34 16 16c6 10 10 12 14 14-2-10 2-18 8-22 0 16 6 24 14 34z" fill="#1b62ad"/>
+   <path d="M34 62C18 54 14 38 18 26c8 12 20 16 30 26z" fill="#ffce4a"/>
+   <path d="M24 58c4 30 28 38 46 34 20-4 28-22 24-52-1-12-20-14-24 0-4 14-20 22-46 18z" fill="#12304d"/>
+   <path d="M72 28c-6-8-2-14 3-12 0-9 8-10 10-3 6-5 12 0 8 7 5 1 5 7 1 10z" fill="#d9382c"/>
+   <path d="M95 34l14 5-13 6z" fill="#ffce4a"/><path d="M92 46c7 2 7 13 1 14-5-1-6-9-1-14z" fill="#d9382c"/>
+   <circle cx="85" cy="36" r="4" fill="#fff"/><circle cx="86" cy="36" r="2" fill="#12304d"/>
+   <path d="M54 82c-10-3-16-14-8-19 5-3 8 2 8 5 0-3 4-8 9-5 7 5 1 16-9 19z" fill="#d9382c"/>
+   <g fill="#fff"><circle cx="72" cy="58" r="2.6"/><circle cx="80" cy="66" r="2.6"/><circle cx="72" cy="74" r="2.6"/><circle cx="84" cy="54" r="2.2"/><circle cx="34" cy="70" r="2.2"/></g>
+   <path d="M52 91v16m-7 3h16M68 91v16m-7 3h17" stroke="#ffb01f" stroke-width="5" stroke-linecap="round" fill="none"/>
+  </svg>
+  <h1 id="title">O puzzle de Portugal</h1>
+ </div>
+ <p id="text" aria-live="polite">Professor ou professora: escolha onde fica a escola. A história vai usar esse distrito, esse município e essa freguesia como exemplo.</p>
+ <div id="cur" hidden><b>Sabias que…</b><span id="curt"></span></div>
+ <div id="form">
+  <label for="q">Procurar freguesia ou município<input id="q" type="search" placeholder="Por exemplo, Santa Marinha" autocomplete="off"></label>
+  <div class="hits" id="hits"></div>
+  <label for="sd">Distrito ou ilha<select id="sd"></select></label>
+  <label for="sm">Município<select id="sm"></select></label>
+  <label for="sf">Freguesia<select id="sf"></select></label>
+  <label for="place">Nome da escola ou do lugar (opcional)<input id="place" maxlength="40" autocomplete="off"></label>
+  <fieldset><legend>Como passam os slides?</legend>
+   <label class="tick" for="auto"><input type="radio" name="passo" id="auto" checked>Sozinhos, como um filme</label>
+   <label class="tick" for="manual"><input type="radio" name="passo" id="manual">Só quando eu carregar em «Seguinte»</label></fieldset>
+
+ </div>
+ <div id="find" hidden>
+  <input id="q2" type="search" placeholder="Escreve o nome da tua terra" aria-label="Procurar um lugar" autocomplete="off">
+  <div class="hits" id="hits2"></div>
+ </div>
+ <p id="src">Limites: CAOP 2025, Direção-Geral do Território. População: INE, 2025. Países vizinhos: Natural Earth. Dentro das molduras, as ilhas aparecem mais perto do continente do que são na realidade.</p>
+</div>
+<div id="foot">
+ <div class="row" id="c0"><button id="start" class="main">Começar a aula</button><button id="link">Copiar link desta aula</button><button id="full">Ecrã inteiro</button></div>
+ <div id="bar" hidden><i></i></div>
+ <div class="row" id="c1" hidden><button id="prev">Atrás</button><button id="play" class="main">Pausa</button><button id="next">Seguinte</button><button id="home">Explorar o mapa</button><button id="set">Mudar escola</button></div>
+ <div class="row" id="c2" hidden><button id="up">Passo atrás</button><button id="again" class="main">Ver a história</button></div>
+</div>
+</section>
+<script src="data.js"></script>
+<script>
+{
+// a ligação copiada aponta para o site onde a aula está; dentro do Claude ou no disco, para a página do Claude
+const URL0=/^https?:/.test(location.protocol)&&!/claude/.test(location.host)?location.href.split('#')[0]:'https://claude.ai/artifact/GFXjUPWVjvUK5eZ8fteCch';
+const $=i=>document.getElementById(i), cv=$('c'), main=cv.getContext('2d'), mc=document.createElement('canvas'), mg=mc.getContext('2d');
+let g=main;
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const COL=['#ff8a5c','#5cc08a','#f49ac1','#58c4d6','#b39ae8','#f2e06b'], BASE='#ffce4a', INK='#12304d', RED='#d9382c', QUIET='#8fb7de';
+const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)), ease=x=>x<.5?4*x**3:1-((-2*x+2)**3)/2, back=x=>1+2.4*((x-1)**3)+1.4*((x-1)**2);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt()};`);
+const n1=(n,a,b)=>n+' '+(n==1?a:b), nf=(n,d=0)=>n.toLocaleString('pt-PT',{maximumFractionDigits:d});
+const people=n=>(n>=1e4?'cerca de ':'')+(n>=1e6?nf(n/1e6,1)+' milhões de pessoas':n>=1e4?nf(Math.round(n/1e3))+' mil pessoas':nf(n)+' pessoas');
+
+// ---- geometria. b: a peça principal e o que está perto; all: tudo
+const path=rs=>{const p=new Path2D();let v=null,o=[1e9,1e9,-1e9,-1e9];const j=(a,b)=>[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[2],b[2]),Math.max(a[3],b[3])];
+ for(const r of rs){let x=0,y=0,b=[1e9,1e9,-1e9,-1e9];for(let i=0;i<r.length;i+=2){x+=r[i];y+=r[i+1];i?p.lineTo(x,y):p.moveTo(x,y);b=j(b,[x,y,x,y])}p.closePath();o=j(o,b);
+  if(!v)v=b;else{const s=Math.max(v[2]-v[0],v[3]-v[1]);if(b[0]>v[0]-s&&b[2]<v[2]+s&&b[1]>v[1]-s&&b[3]<v[3]+s)v=j(v,b)}}return{p,b:v,all:o}};
+const load=rows=>rows.map(([id,name,c,r,k,area,pop])=>({id,name,c,k,area,pop,kids:[],...path(r)}));
+const D=load(PT.d),M=load(PT.m),F=load(PT.f),N=PT.n.map(r=>path(r).p);
+const by=Object.fromEntries([...D,...M,...F].map(u=>[u.id,u]));
+for(const u of M){u.up=by[u.id.slice(0,2)];u.up.kids.push(u)}
+for(const u of F){u.up=by[u.id.slice(0,4)];u.up.kids.push(u)}
+[...D].sort((a,b)=>a.c[1]-b.c[1]).forEach((u,i)=>u.o=i/D.length);
+for(const u of [...D,...M])[...u.kids].sort((a,b)=>a.c[1]-b.c[1]).forEach((v,i)=>v.oo=i/u.kids.length);
+const land=D.filter(u=>u.id<'30'),az=D.filter(u=>u.id>'40'),ma=D.filter(u=>u.id>'30'&&u.id<'40'), isl=u=>u.id>'30';
+const box=us=>us.reduce((b,u)=>[Math.min(b[0],u.b[0]),Math.min(b[1],u.b[1]),Math.max(b[2],u.b[2]),Math.max(b[3],u.b[3])],[1e9,1e9,-1e9,-1e9]);
+const mid=b=>[(b[0]+b[2])/2,(b[1]+b[3])/2];
+// longitude e latitude para as unidades do mapa (a mesma projeção de build_data.py, EPSG:3395)
+const ll=(lon,lat)=>{const R=6378137,e=.0818191908426,f=lat*Math.PI/180,s=e*Math.sin(f);return[(R*lon*Math.PI/180+3500000)/20,(5200000-R*Math.log(Math.tan(Math.PI/4+f/2)*((1-s)/(1+s))**(e/2)))/20]};
+const PORT={lis:ll(-9.17,38.695),pdl:ll(-25.66,37.73),fnc:ll(-16.905,32.638)};
+// Funchal, à volta da Ponta de São Lourenço, até ao porto do Porto Santo
+const FERRY=[PORT.fnc,ll(-16.76,32.64),ll(-16.64,32.7),ll(-16.56,32.8),ll(-16.312,33.052)];
+const along=(ps,t)=>{const d=ps.slice(1).map((p,i)=>Math.hypot(p[0]-ps[i][0],p[1]-ps[i][1]));let r=t*d.reduce((a,b)=>a+b,0),i=0;while(i<d.length-1&&r>d[i])r-=d[i++];const q=clamp(r/d[i]);return[ps[i][0]+(ps[i+1][0]-ps[i][0])*q,ps[i][1]+(ps[i+1][1]-ps[i][1])*q]};
+const LB=box(land), LC=mid(LB);
+
+// ---- ilhas em molduras junto ao continente, à mesma escala
+const FR={};
+{const H=LB[3]-LB[1],gap=H*.13,pad=H*.035,oc=D.filter(u=>u.id>'47'),ce=D.filter(u=>u.id>'42'&&u.id<'48'),or=D.filter(u=>u.id=='41'||u.id=='42');
+ const w=b=>b[2]-b[0],h=b=>b[3]-b[1],bo=box(oc),bc=box(ce),br=box(or),bm=box(ma),R=LB[0]-gap;
+ const put=(us,b,x,y)=>us.forEach(u=>u.no=[x-b[0],y-b[1]]);
+ const x0=R-w(bc),y0=LB[1]+H*.1;put(ce,bc,x0,y0);put(oc,bo,x0-w(bo)-pad*1.6,y0);const y1=y0+h(bc)+pad*1.6;put(or,br,R-w(br),y1);
+ FR.az=[x0-w(bo)-pad*2.6,y0-pad,R+pad,y1+h(br)+pad];const y2=FR.az[3]+pad*3.4;put(ma,bm,R-w(bm),y2);FR.ma=[R-w(bm)-pad,y2-pad,R+pad,y2+h(bm)+pad];
+ land.forEach(u=>u.no=[0,0]);M.forEach(u=>u.no=u.up.no);F.forEach(u=>u.no=u.up.no)}
+const NB=[FR.az[0],LB[1],LB[2],LB[3]];
+
+// ---- câmara
+let W=1,H=1,dpr=1,cam=null;
+const fit=(b,pad=.12)=>{const w=b[2]-b[0],h=b[3]-b[1];return[(b[0]+b[2])/2,(b[1]+b[3])/2,Math.max(w/(W*(1-2*pad)),h/(H*(1-2*pad)))]};
+const zoom=(a,b)=>{const s=Math.min(W,H),w0=a[2]*s,w1=b[2]*s,dx=b[0]-a[0],dy=b[1]-a[1],d2=dx*dx+dy*dy;
+ if(d2<1)return t=>[a[0]+dx*t,a[1]+dy*t,a[2]*(b[2]/a[2])**t];
+ const d=Math.sqrt(d2),q=2,b0=(w1*w1-w0*w0+q*q*d2)/(2*w0*q*d),b1=(w1*w1-w0*w0-q*q*d2)/(2*w1*q*d),r0=Math.log(Math.sqrt(b0*b0+1)-b0),r1=Math.log(Math.sqrt(b1*b1+1)-b1),S=(r1-r0)/Math.SQRT2;
+ return t=>{const z=Math.SQRT2*t*S,u=w0/(q*d)*(Math.cosh(r0)*Math.tanh(z+r0)-Math.sinh(r0));return[a[0]+u*dx,a[1]+u*dy,w0*Math.cosh(r0)/Math.cosh(z+r0)/s]}};
+
+// ---- o que está no ecrã: cada valor vai de 0 a 1
+const ZERO={asm:1,near:0,D:0,I:0,xD:0,M:0,xM:0,F:0,xF:0,fd:0,fm:0,ff:0,LD:0,LI:0,LM:0,LF:0,aM:0,aF:0,race:0,big:0,cam1:0,junta:0,chain:0,whale:0,ferry:0,ring:0,corvo:0,party:0};
+const LONG={aF:6.5,aM:3,race:9,asm:2.4,chain:3};
+let P={...ZERO,asm:0},from={...P},to={...P},foc={d:null,m:null,f:null},t0=0,cut=false,view=()=>cam,target=()=>fit(NB),anim=false,end=0,dirty=true,ringU=null;
+const go=(s,now=calm)=>{from={...P};to={...ZERO,...s.p};
+ for(const k of ['d','m','f'])if(s[k])foc[k]=by[s[k]];
+ ringU=s.ring||null;target=()=>fit(s.b(),s.pad);const e=target();view=cam&&!now?zoom(cam,e):()=>e;t0=performance.now();cut=now;anim=true;
+ end=3.4;for(const k in to)if(to[k]>from[k])end=Math.max(end,(k=='asm'?.1:1.4)+(LONG[k]||1.9)+.1);kick()};
+const st=(p,o)=>ease(clamp(p*1.6-.6*o));
+const mix=(u,x,c,k)=>[(u.c[0]-c[0])*k*x,(u.c[1]-c[1])*k*x], add=(a,b)=>[a[0]+b[0],a[1]+b[1]];
+const near=u=>[u.no[0]*nr,u.no[1]*nr];let nr=0;
+let K=1,ox=0,oy=0;
+const shape=(u,off,fill,a,pop=0,line='#fff',lw=1.2)=>{if(a<=.01)return;const z=1+.1*Math.sin(Math.PI*pop),k=K*z;
+ g.setTransform(dpr*k,0,0,dpr*k,dpr*(ox+(u.c[0]+off[0])*K-u.c[0]*k),dpr*(oy+(u.c[1]+off[1])*K-u.c[1]*k));
+ g.globalAlpha=a;g.fillStyle=fill;g.fill(u.p,'evenodd');if(lw){g.strokeStyle=line;g.lineWidth=lw/k;g.stroke(u.p)}};
+// a peça de que se fala fica por cima das outras; DIM apaga a cor das restantes
+const DIM=.88,onTop=(us,f)=>f&&us.includes(f)?[...us.filter(u=>u!==f),f]:us;
+const lift=(u,off,a)=>shape(u,off,INK,a*.45,0,INK,9);
+const under=(u,off)=>shape(u,off,QUIET,1,0,QUIET,1);
+const px=(c,o=[0,0])=>[ox+(c[0]+o[0])*K,oy+(c[1]+o[1])*K];
+const flat=()=>{g.setTransform(dpr,0,0,dpr,0,0);g.globalAlpha=1};
+let taken=[],done=false;
+const tryAll=(s,ps,size,a)=>{done=false;for(const p of ps){label(s,p,size,a);if(done)return}};
+const label=(s,[x,y],size,a=1,o={})=>{if(a<.02)return;g.font=`900 ${size}px Nunito,"Trebuchet MS",sans-serif`;g.textAlign='center';g.textBaseline='middle';
+ const w=g.measureText(s).width/2;if(!o.free){x=clamp(x,w+6,W-w-6);const r=[x-w-2,y-size*.55,x+w+2,y+size*.55];if(taken.some(t=>r[0]<t[2]&&r[2]>t[0]&&r[1]<t[3]&&r[3]>t[1]))return;taken.push(r)}
+ done=true;g.globalAlpha=a;g.lineJoin='round';if(!o.plain){g.lineWidth=size*.3;g.strokeStyle='#fff';g.strokeText(s,x,y)}g.fillStyle=o.col||INK;g.fillText(s,x,y);g.globalAlpha=1};
+
+// ---- desenhos
+const house=([x,y],s,a,big)=>{if(a<.02)return;const z=s*Math.max(.01,back(a));g.save();g.globalAlpha=clamp(a*2);g.translate(x,y);g.scale(z/100,z/100);
+ g.fillStyle='rgba(18,48,77,.25)';g.beginPath();g.ellipse(0,2,big?66:48,10,0,0,7);g.fill();
+ g.strokeStyle=INK;g.lineWidth=4;g.lineJoin='round';
+ const R=(X,Y,w,h,c)=>{g.fillStyle=c;g.beginPath();g.rect(X,Y,w,h);g.fill();g.stroke()},T=(q,c)=>{g.fillStyle=c;g.beginPath();q.forEach((v,i)=>i?g.lineTo(...v):g.moveTo(...v));g.closePath();g.fill();g.stroke()};
+ if(big){R(-58,-62,116,62,'#fff');T([[-66,-62],[0,-98],[66,-62]],'#ff8a5c');for(const X of [-44,-22,12,34])R(X,-52,10,52,'#e3eefa');R(-9,-34,18,34,INK);
+  g.beginPath();g.moveTo(0,-98);g.lineTo(0,-138);g.stroke();R(0,-138,14,22,'#2f8f4e');R(14,-138,20,22,RED)}
+ else{R(-36,-48,72,48,'#fff');T([[-46,-46],[0,-84],[46,-46]],RED);R(-8,-28,16,28,'#1b62ad');R(-28,-34,13,14,BASE);R(15,-34,13,14,BASE)}
+ g.restore();g.globalAlpha=1};
+// bolhas com as tarefas de cada um
+const icon=(kind,x,y,r,a)=>{if(a<.02)return;g.save();g.translate(x,y);const z=r/40*Math.max(.01,back(a));g.scale(z,z);g.fillStyle='#fff';g.strokeStyle=INK;g.lineWidth=4;g.lineJoin=g.lineCap='round';g.beginPath();g.arc(0,0,40,0,7);g.fill();g.stroke();
+ const L=(q,c,close=1)=>{g.beginPath();q.forEach((v,i)=>i?g.lineTo(...v):g.moveTo(...v));close&&g.closePath();if(c){g.fillStyle=c;g.fill()}g.stroke()};
+ if(kind=='livro'){L([[-24,-14],[0,-8],[0,20],[-24,14]],'#58c4d6');L([[24,-14],[0,-8],[0,20],[24,14]],BASE)}
+ if(kind=='estrada'){L([[-9,-24],[9,-24],[25,24],[-25,24]],'#6b7f93');g.strokeStyle='#fff';g.setLineDash([8,8]);L([[0,-20],[0,22]],null,0);g.setLineDash([])}
+ if(kind=='lixo'){L([[-17,-10],[17,-10],[13,24],[-13,24]],'#5cc08a');L([[-22,-10],[-22,-18],[22,-18],[22,-10]],'#5cc08a');L([[-5,0],[-4,14]],null,0);L([[5,0],[4,14]],null,0)}
+ if(kind=='arvore'){L([[-4,4],[4,4],[5,26],[-5,26]],'#b5793f');g.fillStyle='#5cc08a';g.beginPath();g.arc(0,-8,19,0,7);g.fill();g.stroke()}
+ if(kind=='baloico'){L([[-22,24],[-12,-20],[12,-20],[22,24]],null,0);L([[-6,-20],[-8,8],[8,8],[6,-20]],null,0);g.strokeStyle=RED;g.lineWidth=7;L([[-9,9],[9,9]],null,0)}
+ if(kind=='papel'){L([[-16,-24],[10,-24],[18,-15],[18,24],[-16,24]],'#fff');L([[-8,-8],[9,-8]],null,0);L([[-8,3],[9,3]],null,0);g.fillStyle=RED;g.beginPath();g.arc(9,15,5,0,7);g.fill()}
+ g.restore()};
+const plane=(p,ang)=>{g.save();g.translate(...p);g.rotate(ang);g.scale(1.25,1.25);g.fillStyle='#fff';g.strokeStyle=INK;g.lineWidth=1.5;g.beginPath();g.moveTo(16,0);g.quadraticCurveTo(12,-4,4,-3);g.lineTo(-4,-14);g.lineTo(-8,-14);g.lineTo(-4,-3);g.lineTo(-11,-3);g.lineTo(-15,-8);g.lineTo(-18,-8);g.lineTo(-15,0);g.lineTo(-18,8);g.lineTo(-15,8);g.lineTo(-11,3);g.lineTo(-4,3);g.lineTo(-8,14);g.lineTo(-4,14);g.lineTo(4,3);g.quadraticCurveTo(12,4,16,0);g.fill();g.stroke();g.restore()};
+const ship=([x,y],dir,now,s=1)=>{g.save();g.translate(x,y+Math.sin(now/420)*2);g.scale(dir*s,s);g.rotate(Math.sin(now/600)*.05);g.strokeStyle=INK;g.lineWidth=2;g.lineJoin='round';
+ const B=(X,Y,w,h,c)=>{g.fillStyle=c;g.beginPath();g.rect(X,Y,w,h);g.fill();g.stroke()};B(-14,-13,20,8,'#fff');B(-9,-20,11,7,'#fff');B(-7,-28,6,8,RED);g.fillStyle=BASE;g.beginPath();g.moveTo(-24,-5);g.lineTo(26,-5);g.lineTo(17,8);g.lineTo(-19,8);g.closePath();g.fill();g.stroke();
+ g.strokeStyle='#fff';g.lineWidth=2.5;g.beginPath();g.moveTo(-32,10);g.quadraticCurveTo(-16,5,0,10);g.quadraticCurveTo(16,15,32,10);g.stroke();g.restore()};
+const whale=([x,y],s,now,ph)=>{const c=((now/4200+ph)%1),up=Math.sin(Math.PI*clamp(c/.6));if(up<=0)return;g.save();g.translate(x,y);g.beginPath();g.rect(-90*s,-120*s,180*s,120*s);g.clip();g.scale(s,s);g.translate((c-.3)*50,46-62*up);g.rotate(-.7+c*1.9);
+ g.fillStyle=INK;g.beginPath();g.moveTo(44,0);g.bezierCurveTo(40,-24,0,-26,-30,-4);g.lineTo(-48,-16);g.lineTo(-44,2);g.lineTo(-50,14);g.lineTo(-30,6);g.bezierCurveTo(0,22,40,20,44,0);g.fill();
+ g.fillStyle='#fff';g.beginPath();g.moveTo(42,5);g.bezierCurveTo(30,18,4,18,-18,8);g.quadraticCurveTo(14,10,42,5);g.fill();g.beginPath();g.arc(28,-4,2.6,0,7);g.fill();g.restore();
+ g.strokeStyle='#fff';g.lineWidth=3;g.lineCap='round';g.beginPath();for(const X of [-34,-12,12,34]){g.moveTo(x+(X-7)*s,y+2);g.quadraticCurveTo(x+X*s,y-6*s,x+(X+7)*s,y+2)}g.stroke()};
+
+const chain=a=>{const {d,m,f}=foc,L=[...(m.id=='4901'?[]:[[f,'Freguesia',f.name]]),[m,'Município',m.name],[d,isl(d)?'Ilha':'Distrito',d.name.replace(/^Ilha (de |da |das |do )?/,'')],[null,'País','Portugal']];
+ const tall=H>W*.95||W<560,n=L.length,cols=tall?2:n,rows=tall?2:1,cw=W/cols,ch=H/rows,sm=W<560;
+ L.forEach(([u,t,nm],i)=>{const s=ease(clamp(a*2.2-i*.4));if(s<=0)return;const cx=cw*(i%cols+.5),cy=ch*((i/cols|0)+.5)-(sm?20:26);
+  const b=u?u.b:NB,k=Math.min(cw*.66/(b[2]-b[0]),(ch*(sm?.52:.56))/(b[3]-b[1]))*Math.max(.01,back(s)),c=mid(b),prev=i&&L[i-1][0];
+  const put=(v,fill,lw,o=[0,0])=>{g.setTransform(dpr*k,0,0,dpr*k,dpr*(cx+(o[0]-c[0])*k),dpr*(cy+(o[1]-c[1])*k));g.fillStyle=fill;g.strokeStyle='#fff';g.lineWidth=lw/k;g.fill(v.p,'evenodd');g.stroke(v.p)};
+  g.globalAlpha=s;
+  if(u){g.save();g.beginPath();g.setTransform(dpr,0,0,dpr,0,0);g.rect(cw*(i%cols),ch*(i/cols|0),cw,ch);g.clip();(u.kids.length?u.kids:[u]).forEach(v=>put(v,i?BASE:RED,1.2));if(prev)put(prev,RED,1.5);g.restore()}
+  else{D.forEach(v=>put(v,isl(v)?'#f49ac1':BASE,1,v.no));put(prev,RED,1.2,prev.no);if(isl(prev)){g.setTransform(dpr,0,0,dpr,0,0);g.strokeStyle='#fff';g.lineWidth=3;g.beginPath();g.arc(cx+(prev.c[0]+prev.no[0]-c[0])*k,cy+(prev.c[1]+prev.no[1]-c[1])*k,sm?9:15,0,7);g.stroke()}}
+  flat();const y=cy+(b[3]-b[1])*k/2;label(t,[cx,y+(sm?13:20)],sm?14:19,s,{free:1,plain:1,col:'#fff'});label(nm,[cx,y+(sm?30:43)],sm?13:17,s,{free:1,plain:1,col:BASE});
+  if(i<n-1&&!(tall&&i==1)){g.globalAlpha=s;g.strokeStyle='#fff';g.lineWidth=4;g.lineCap='round';const X=cx+cw/2;g.beginPath();g.moveTo(X-11,cy);g.lineTo(X+11,cy);g.moveTo(X+3,cy-8);g.lineTo(X+11,cy);g.lineTo(X+3,cy+8);g.stroke();g.globalAlpha=1}
+ })};
+
+const names=(us,a,size,off,cutName)=>[...us].sort((p,q)=>(q.b[2]-q.b[0])*(q.b[3]-q.b[1])-(p.b[2]-p.b[0])*(p.b[3]-p.b[1])).forEach(u=>{const o=off?off(u):[0,0],c=px(u.c,o),h=size*1.05,hw=(u.b[2]-u.b[0])*K/2,hh=(u.b[3]-u.b[1])*K/2,m=px(mid(u.b),o),e=size*u.name.length*.3;
+ tryAll(cutName?u.name.replace(/^Ilha (de |da |das |do )?/,''):u.name,cutName&&hw<120?[[m[0],m[1]+hh+h*.8],[m[0],m[1]-hh-h*.8],[m[0]-hw-e*.75,m[1]],[m[0]+hw+e*.75,m[1]],[m[0],m[1]+hh+h*1.9],[m[0],m[1]-hh-h*1.9],[m[0],m[1]+hh+h*3],[m[0],m[1]-hh-h*3]]:[c,[c[0],c[1]-h*.6],[c[0],c[1]+h*.6],[c[0],c[1]-h],[c[0],c[1]+h]],size,a)});
+
+// camada do mapa: só se volta a desenhar quando muda
+const drawMap=()=>{taken=[];nr=ease(P.near);g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,mc.width,mc.height);const map=1-P.chain;
+ if(map>.02){
+ g.setTransform(dpr*K,0,0,dpr*K,dpr*ox,dpr*oy);g.globalAlpha=map;g.fillStyle=QUIET;for(const p of N)g.fill(p,'evenodd');flat();
+ if(P.near>.02)for(const [k,n] of [['az','Açores'],['ma','Madeira']]){const [a,b,c,d]=FR[k],p=px([a,b]),q=px([c,d]);g.globalAlpha=P.near*map;g.fillStyle='#17559a';g.strokeStyle='#fff';g.lineWidth=2.5;g.setLineDash([7,7]);g.beginPath();g.roundRect(p[0],p[1],q[0]-p[0],q[1]-p[1],12);g.fill();g.stroke();g.setLineDash([]);
+   label(n,[(p[0]+q[0])/2,q[1]+12],clamp(W/45,13,20),P.near*map,{plain:1,col:'#fff',free:1})}
+ const fly=u=>{const s=back(clamp(P.asm*1.7-.7*u.o)),R=Math.max(W,H)*.9/K,an=u.o*37;return[Math.cos(an)*R*(1-s),Math.sin(an)*R*(1-s)]};
+ const LX=u=>add(add(isl(u)?[0,0]:mix(u,P.xD,LC,.16),near(u)),P.asm<1?fly(u):[0,0]);
+ for(const u of onTop(D,foc.d)){const on=u===foc.d,dim=map*(on?1:1-DIM*P.fd),off=LX(u),s=st(isl(u)?P.I:P.D,u.o);
+  if(on&&P.M>.01){const c=mid(u.b);if(P.fd>.5)for(const v of u.kids)lift(v,add(off,mix(v,P.xM,c,.14)),P.M*(1-P.fm));for(const v of onTop(u.kids,foc.m)){const o=add(off,mix(v,P.xM,c,.14)),sv=st(P.M,v.oo),me=v===foc.m,dd=dim*(me?1:1-DIM*P.fm);
+    if(me&&P.F>.01){const cc=mid(v.b);for(const w of v.kids)lift(w,add(o,mix(w,P.xF,cc,.14)),P.F*(1-P.ff));for(const w of onTop(v.kids,foc.f)){const oo=add(o,mix(w,P.xF,cc,.14)),sw=st(P.F,w.oo),df=dd*(w===foc.f?1:1-DIM*P.ff);if(df<1)under(w,oo);shape(w,oo,COL[v.k],df,0,COL[v.k],1);shape(w,oo,COL[w.k],df*sw,sw,'#fff',2)}continue}
+    if(dd<1)under(v,o);const bc=s>.5?COL[u.k]:BASE;shape(v,o,bc,dd,0,bc,1);shape(v,o,COL[v.k],dd*sv,sv,'#fff',2)}continue}
+  if(dim<1&&map==1)under(u,off);shape(u,off,BASE,dim,0,P.asm<1?'#fff':BASE,1);shape(u,off,COL[u.k],dim*s,s,'#fff',2)}
+ if(P.aM>.01)for(const u of M){const s=st(P.aM,u.o);shape(u,near(u),COL[u.k],map*s,s,'#fff',.8)}
+ if(P.aF>.01)for(const u of F){const s=clamp((P.aF-u.o*.97)/.03);shape(u,near(u),COL[u.k],map*s,0,'#fff',.5)}
+ flat();
+ const sz=clamp(W/50,13,26);
+ if(P.big>.01){const T=(us,s,dy)=>{const b=box(us);label(s,add(px([(b[0]+b[2])/2,dy<0?b[1]:b[3]]),[0,dy]),sz+3,P.big,{plain:1,col:'#fff'})};
+   T(land,'Portugal continental',-20);T(az,'Açores',28);T(ma,'Madeira',26)}
+ if(P.LD>.01)names(land,P.LD*(1-P.fd),sz-1,LX);
+ if(P.LI>.01){for(const u of [...az,...ma]){const a=px([u.b[0],u.b[1]]),b=px([u.b[2],u.b[3]]);if(b[0]-a[0]<240)taken.push([a[0]+2,a[1]+2,b[0]-2,b[1]-2])}names([...az,...ma],P.LI,sz+2,null,1)}
+ if(P.LM>.01&&foc.d){const c=mid(foc.d.b);names(P.fm>.5?[foc.m]:foc.d.kids,P.LM,sz,u=>mix(u,P.xM,c,.14))}
+ if(P.LF>.01&&foc.m){const c=mid(foc.m.b);names(P.ff>.5?[foc.f]:foc.m.kids.map(u=>u.name.length>26?{...u,name:u.name.split(/ \(|,| e /)[0]+'…'}:u),P.LF,sz,u=>mix(u,P.xF,c,.14))}
+ }
+ if(P.chain>.01)chain(P.chain)};
+
+// camada viva: mar, viagens, animais, tarefas
+const hours=r=>{const s=r*9;return s<3?s:3+(s-3)/6*38};
+const ring=(c,now,col)=>{for(const k of [0,.5]){const q=(now/1700+k)%1;g.globalAlpha=1-q;g.strokeStyle=col;g.lineWidth=5*(1-q)+1;g.beginPath();g.arc(c[0],c[1],8+q*46,0,7);g.stroke()}g.globalAlpha=1};
+let bits=[];
+const draw=now=>{K=1/cam[2];ox=W/2-cam[0]*K;oy=H/2-cam[1]*K;const mv=calm?0:now;
+ if(anim||dirty){g=mg;drawMap();dirty=false}
+ g=main;flat();g.fillStyle='#1b62ad';g.fillRect(0,0,W,H);
+ g.strokeStyle='#3f83c9';g.lineWidth=2.5;g.lineCap='round';for(let i=0;i<30;i++){const x=(i*197+mv/90*(1+i%3*.5))%(W+60)-30,y=(i*131+40)%H+Math.sin(mv/900+i)*4;g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+7,y-7,x+14,y);g.quadraticCurveTo(x+21,y-7,x+28,y);g.stroke()}
+ g.setTransform(1,0,0,1,0,0);g.drawImage(mc,0,0);flat();
+ const hs=clamp(Math.min(W,H)*.2,60,130),sz=clamp(W/50,13,26);
+ if(P.race>0){const h=hours(P.race);for(const [port,ta,tn,lab] of [[PORT.pdl,2.5,41,'2 h 30 min'],[PORT.fnc,1.75,28,'1 h 45 min']]){const a=px(PORT.lis),b=px(port),dst=Math.hypot(a[0]-b[0],a[1]-b[1]);
+   for(const [T,bend] of [[ta,-.24],[tn,.1]]){const m=[(a[0]+b[0])/2,(a[1]+b[1])/2+dst*bend],at=t=>[(1-t)**2*a[0]+2*t*(1-t)*m[0]+t*t*b[0],(1-t)**2*a[1]+2*t*(1-t)*m[1]+t*t*b[1]],q=clamp(h/T);
+    g.strokeStyle=bend<0?'#fff':BASE;g.lineWidth=2.5;g.setLineDash([3,8]);g.beginPath();for(let i=0;i<=40;i++){const p=at(q*i/40);i?g.lineTo(...p):g.moveTo(...p)}g.stroke();g.setLineDash([]);
+    const p=at(q),r=at(q-.01);if(bend<0)plane(p,Math.atan2(p[1]-r[1],p[0]-r[0]));else ship(p,-1,mv,W<560?.7:1)}
+   if(h>=ta){const p=[b[0],b[1]-34];label(lab,p,sz,1,{free:1})}if(h>=tn)label(tn+' horas',[b[0],b[1]+40],sz,1,{free:1})}}
+ if(P.whale>.5){whale(px([mid(box(az))[0]-(box(az)[2]-box(az)[0])*.2,box(az)[3]]),clamp(W/700,.6,1.2),now,0);whale(px([mid(box(az))[0]+(box(az)[2]-box(az)[0])*.27,box(az)[1]+(box(az)[3]-box(az)[1])*.25]),clamp(W/800,.5,1),now,.5)}
+ if(P.ferry>.5){g.strokeStyle='#fff';g.lineWidth=2.5;g.setLineDash([3,8]);g.beginPath();FERRY.forEach((c,i)=>{const p=px(c);i?g.lineTo(...p):g.moveTo(...p)});g.stroke();g.setLineDash([]);
+  for(const c of [FERRY[0],FERRY[4]]){const p=px(c);g.fillStyle=RED;g.strokeStyle='#fff';g.lineWidth=3;g.beginPath();g.arc(p[0],p[1],7,0,7);g.fill();g.stroke()}
+  // 7 s de viagem, 1 s parado em cada porto
+  const c=calm?.22:(now/16000)%1,back2=c>=.5,q=ease(clamp((c%.5)/.4375));ship(px(along(FERRY,back2?1-q:q)),back2?-1:1,mv)}
+ if(P.ring>.5&&ringU)ring(px(ringU.c,near(ringU)),mv,'#fff');
+ if(P.corvo>.5){const c=px(by['49'].c,by['49'].no);ring(c,mv,RED);label('Corvo',[c[0],c[1]-20],sz,1,{free:1})}
+ for(const [k,u,big,ks] of [['cam1',foc.m,1,['livro','estrada','lixo']],['junta',foc.f,0,['arvore','baloico','papel']]])if(P[k]>.01){const [x,y]=px(u.c),r=clamp(Math.min(W,H)*.07,20,42),R=hs*1.35;
+   ks.forEach((n,i)=>{const an=-Math.PI/2+(i-1)*1.15,q=clamp(P[k]*2.4-.8-i*.3);icon(n,x+Math.cos(an)*R*1.15,y-hs*.55+Math.sin(an)*R*(i==1&&big?1.12:.8)+Math.sin(mv/500+i)*4,r,q)});house([x,y-sz],hs*.85,P[k],big)}
+ if(P.party>.5&&!calm){if(!bits.length)bits=Array.from({length:70},(_,i)=>[Math.random()*W,-Math.random()*H,COL[i%6],1+Math.random()*2,Math.random()*7]);for(const b of bits){b[1]+=b[3];if(b[1]>H+10)continue;g.save();g.translate(b[0]+Math.sin(now/400+b[4])*14,b[1]);g.rotate(now/300+b[4]);g.fillStyle=b[2];g.fillRect(-5,-3,10,6);g.restore()}}else bits=[];
+ hud()};
+const hud=()=>{let s='';if(P.race>0){const h=Math.floor(hours(P.race)),d=Math.floor(h/24);s=`${h} h<small>${d?'1 dia e '+(h-24)+' horas de viagem':'desde a partida'}</small>`}
+ else if(P.aF>0&&P.chain<.1){s=`${Math.round(P.aF*3258)}<small>${P.aF<1?'Ano '+Math.max(1,Math.ceil(P.aF*3258/365.25)):'freguesias em quase 9 anos'}</small>`}
+ else if(P.aM>0){s=`${Math.round(ease(P.aM)*308)}<small>municípios</small>`}
+ if(s!==hud.s){hud.s=s;$('hud').innerHTML=s;$('hud').hidden=!s}};
+
+let raf=0;const kick=()=>{raf||=requestAnimationFrame(frame)};
+const frame=now=>{raf=0;if(!cam)return;const t=cut?99:(now-t0)/1000;
+ if(anim){cam=view(ease(clamp(t/2.2)));for(const k in P){const dn=to[k]<from[k],q=dn?clamp(t/.7):k=='asm'?clamp((t-.1)/2.4):clamp((t-1.4)/(LONG[k]||1.9));P[k]=from[k]+(to[k]-from[k])*(k=='fd'||k=='fm'||k=='ff'?clamp(t/1.2):q)}}
+ draw(now);if(anim&&t>end){anim=false;dirty=true}tick(now);if(!calm||anim||dirty)kick()};
+const size=()=>{const r=$('map').getBoundingClientRect();W=Math.max(1,r.width);H=Math.max(1,r.height);dpr=Math.min(2,devicePixelRatio||1);cv.width=mc.width=W*dpr;cv.height=mc.height=H*dpr;cam=target();const e=cam;view=()=>e;dirty=true;kick()};
+
+// ---- a escola escolhida
+let F0=by['131741'];
+const deD=d=>isl(d)?d.name:'distrito '+({Porto:'do ',Guarda:'da '}[d.name]||'de ')+d.name;
+const order=()=>{const z=add(F0.c,F0.no);for(const l of [M,F])l.map(u=>[Math.hypot(u.c[0]+u.no[0]-z[0],u.c[1]+u.no[1]-z[1]),u]).sort((a,b)=>a[0]-b[0]).forEach(([,u],i)=>u.o=i/l.length)};
+const best=(us,k,s=1)=>[...us].sort((a,b)=>s*(b[k]-a[k]))[0];
+const story=()=>{const f=F0,m=f.up,d=m.up,X={d:d.id,m:m.id,f:f.id},I=isl(d),cv0=m.id=='4901',pl=$('place').value.trim(),E=esc,B=u=>`<b>${E(u.name)}</b>`;
+ const big=best(land,'area'),small=best(land,'area',-1),mp=best(d.kids,'pop'),rank=[...M].sort((a,b)=>b.pop-a.pop).indexOf(m)+1,ff=best(m.kids,'area'),fs=best(m.kids,'area',-1),MP=best(M,'pop'),mP=best(M,'pop',-1);
+ const all=()=>box(D),nb=()=>NB,foD={D:1,I:1,fd:1},foM={...foD,M:1,fm:1};
+ const row=pop=>`Se todas as pessoas daqui dessem as mãos, com 1 metro para cada uma, a fila teria ${pop<1000?nf(pop)+" metros":nf(pop/1000,pop<1e4?1:0)+" quilómetros"}.`;
+ const fields=f.area*100/.714,fld=fields>=1000?Math.round(fields/100)*100:Math.round(fields);
+ return [
+ {l:0,b:all,p:{},asm:1,h:'O puzzle de Portugal',t:'Olá! Eu sou o Galo de Barcelos. Este é Portugal: um país só, com peças espalhadas pelo oceano. Vamos descobrir como se encaixam?'},
+ {l:0,b:all,p:{big:1},h:'O continente e as ilhas',t:'A peça maior chama-se <b>Portugal continental</b>. Longe, no oceano Atlântico, ficam as ilhas dos <b>Açores</b> e da <b>Madeira</b>.',c:'nos Açores o relógio marca sempre uma hora a menos? Quando são 10 horas em Lisboa, lá são 9.'},
+ {l:0,b:all,p:{race:1},h:'De avião ou de navio?',t:'Partem os dois de Lisboa. O avião chega à Madeira em 1 hora e 45 minutos e aos Açores em cerca de 2 horas e meia.',c:'um navio a 35 quilómetros por hora, sem parar, demorava 28 horas até à Madeira e 41 horas até aos Açores? É quase dormir duas noites a bordo!'},
+ {l:0,b:()=>box(az),p:{I:1,LI:1,whale:1},h:'Açores: nove ilhas',t:'Os Açores são uma <b>região autónoma</b>. Isso quer dizer que têm um governo próprio, que decide muitas coisas das ilhas.',c:'neste mar se podem ver mais de 24 espécies de baleias e golfinhos? E a montanha mais alta de Portugal fica aqui: é o Pico, com 2351 metros.'},
+ {l:0,b:()=>box(ma),p:{I:1,LI:1,ferry:1},h:'Madeira e Porto Santo',t:'A Madeira também é uma <b>região autónoma</b>, com governo próprio. Vivem pessoas em duas ilhas: a Madeira e o Porto Santo.',c:'a praia do Porto Santo tem 9 quilómetros de areia? Para a percorrer a pé precisas de mais de duas horas.'},
+ {l:1,b:nb,p:{near:1,D:1,I:1,xD:1,LD:1},pad:.08,h:'18 distritos no continente',t:'O continente divide-se em 18 peças: os <b>distritos</b>. Os Açores e a Madeira não têm distritos. Lá, as peças são as próprias ilhas.',c:`o maior distrito é ${E(big.name)} e o mais pequeno é ${E(small.name)}? Dentro do maior cabia o mais pequeno ${Math.floor(big.area/small.area)} vezes.`},
+ {l:1,b:()=>d.b,...X,p:{...foD,ring:0},h:I?'Vamos até à '+d.name:'Vamos até ao '+deD(d),t:I?`Esta é a nossa peça do puzzle: a <b>${E(d.name)}</b>. Aproxima-te!`:`Esta é a nossa peça do puzzle: o <b>${E(deD(d))}</b>. Um distrito junta vários municípios vizinhos.`,c:`vivem aqui ${people(d.pop)}?`},
+ {l:2,b:()=>d.b,...X,p:{...foD,M:1,xM:1,LM:1},pad:.14,h:d.kids.length==1?'Aqui há um só município':`${d.kids.length} municípios`,t:`Um <b>município</b> é uma cidade ou uma vila com as terras à sua volta. Também se chama <b>concelho</b>. ${d.kids.length>1?'Procura no mapa: '+E(m.name)+'!':'O nosso chama-se '+E(m.name)+'.'}`,c:d.kids.length>1?`o município com mais gente aqui é ${E(mp.name)}? Tem ${people(mp.pop)}.`:''},
+ {l:2,b:()=>m.b,...X,p:{...foM,LM:1,cam1:1},pad:.16,h:'Quem trata do município?',t:`É a <b>câmara municipal</b>. Cuida dos edifícios das escolas, arranja as estradas e recolhe o lixo. Este município chama-se ${B(m)}. Os adultos votam de quatro em quatro anos.`,c:`${rank==1?"este é o município com mais gente do país":rank==308?"este é o município com menos gente do país":rank<155?`este é o ${rank}.º município com mais gente, entre os 308`:`há ${308-rank} municípios com menos gente do que o nosso`}? ${row(m.pop)}`},
+ ...(cv0?[{l:3,b:()=>m.b,...X,p:{...foM,LM:1,cam1:1},pad:.16,h:'Um município sem freguesia',t:'Todos os outros municípios se dividem em <b>freguesias</b>. O Corvo é tão pequeno que não tem nenhuma: a câmara municipal faz tudo!'}]:[
+ {l:3,b:()=>m.b,...X,p:{...foM,F:1,xF:1,LF:1},pad:.14,h:m.kids.length==1?'Uma só freguesia':`${m.kids.length} freguesias`,t:`A <b>freguesia</b> é a peça mais pequena do puzzle: um bairro grande ou algumas aldeias juntas. ${m.kids.length>1?'Consegues encontrar '+E(f.name)+'?':'A nossa chama-se '+E(f.name)+'.'}`,c:m.kids.length>2?`a freguesia maior deste município é ${E(ff.name)} e a mais pequena é ${E(fs.name)}?`:''},
+ {l:3,b:()=>f.b,...X,p:{...foM,F:1,ff:1,LF:1,junta:1},pad:.2,h:'A junta de freguesia',t:`Esta freguesia chama-se ${B(f)}. Quem trata dela é a <b>junta de freguesia</b>: cuida de jardins e parques infantis e passa um papel que diz: «Esta pessoa mora aqui.»${pl?` ${E(pl)} fica dentro desta freguesia!`:''}`,c:`nesta freguesia cabiam cerca de ${nf(fld)} campos de futebol?`}]),
+ {l:2,b:nb,p:{near:1,aM:1,ring:1},ring:f,pad:.08,h:'308 municípios no país inteiro',t:'São 278 no continente, 19 nos Açores e 11 na Madeira. Cada um tem a sua câmara municipal e o seu brasão.',c:`o município com mais gente é ${E(MP.name)}, com ${people(MP.pop)}? E o que tem menos é o ${E(mP.name)}: só ${people(mP.pop)}.`},
+ {l:3,b:nb,p:{near:1,aF:1,ring:1,corvo:1},ring:f,pad:.08,h:'3258 freguesias!',t:'Se visitasses uma freguesia nova todos os dias, a viagem durava quase 9 anos. Partias agora e só acabavas quando já andasses noutra escola!',c:'a ilha do Corvo, nos Açores, é o único município sem freguesia? Ali a câmara municipal trata de tudo.'},
+ {l:3,b:nb,...X,p:{near:1,chain:1,party:1},h:'Tudo se encaixa',t:`${cv0?'':'A freguesia cabe no município. '}O município cabe ${I?'na ilha e a ilha no país':'no distrito e o distrito no país'}. ${I?'No continente, em vez de ilhas, há distritos.':'Nos Açores e na Madeira, em vez do distrito, está a ilha.'}`,c:'também se pode dizer assim a morada: '+[pl&&E(pl),!cv0&&E(f.name),E(m.name),E(deD(d)),'Portugal'].filter(Boolean).join(', ')+', planeta Terra!',ct:'A nossa morada no puzzle'}
+ ]};
+let S=[];
+
+// ---- ecrãs
+let mode='setup',i=0,playing=false,left=0,last=0,sel=null;
+const LV=['País','Distrito','Município','Freguesia'];
+$('steps').innerHTML=LV.map((n,l)=>`<li><button data-l="${l}">${n}</button></li>`).join('');
+const mark=l=>document.querySelectorAll('#steps button').forEach(b=>b.setAttribute('aria-current',+b.dataset.l==l));
+const screen=(m)=>{mode=m;$('form').hidden=$('c0').hidden=m!='setup';$('src').hidden=m=='story';$('steps').hidden=m!='story';$('c1').hidden=$('bar').hidden=m!='story';$('find').hidden=$('c2').hidden=m!='explore';$('body').scrollTop=0};
+const words=s=>{$('title').innerHTML=s.split(' ').map((w,k)=>`<span style="animation-delay:${k*70}ms">${esc(w)}</span>`).join(' ');$('title').setAttribute('aria-label',s)};
+const plain=s=>{const e=document.createElement('p');e.innerHTML=s;return e.textContent};
+const fact=(c,t)=>{const e=$('cur'),n=e.cloneNode(true);n.hidden=!c;n.querySelector('b').textContent=t||'Sabias que…';n.querySelector('span').innerHTML=c?(t?c.replace(/^[^:]*: /,''):c):'';e.replaceWith(n)};
+const show=(n,now)=>{i=clamp(n,0,S.length-1);const s=S[i];if(mode!='story')screen('story');$('body').scrollTop=0;words(s.h);$('text').innerHTML=s.t;fact(s.c,s.ct);mark(s.l);left=last=0;
+ s.dur=5500+(plain(s.t+' '+(s.c||'')).split(' ').length)*400;$('prev').disabled=!i;$('next').textContent=i==S.length-1?'Do início':'Seguinte';if(s.asm&&!calm)P.asm=0;go(s,now);bar()};
+const setPlay=v=>{playing=v;last=0;$('play').textContent=v?'Pausa':'Continuar'};
+const bar=()=>$('bar').firstElementChild.style.width=clamp((i+clamp(left/(S[i]?.dur||1)))/S.length)*100+'%';
+const tick=now=>{if(mode!='story'||!playing)return;if(last)left+=Math.min(200,now-last);last=now;bar();if(left>S[i].dur){if(i<S.length-1)show(i+1);else setPlay(false)}};
+$('next').onclick=()=>{const e=i==S.length-1;show(e?0:i+1);if(e)setPlay($('auto').checked)};$('prev').onclick=()=>show(i-1);
+$('play').onclick=()=>{if(!playing&&i==S.length-1&&left>S[i].dur)show(0);setPlay(!playing)};
+$('steps').onclick=e=>{const b=e.target.closest('button');if(b)show(S.findIndex(s=>s.l==b.dataset.l))};
+
+// ---- preparar a aula
+const opt=(us)=>us.map(u=>`<option value="${u.id}">${esc(u.name)}</option>`).join(''),abc=us=>[...us].sort((a,b)=>a.name.localeCompare(b.name,'pt'));
+$('sd').innerHTML=`<optgroup label="Continente">${opt(land)}</optgroup><optgroup label="Açores">${opt(az)}</optgroup><optgroup label="Madeira">${opt(ma)}</optgroup>`;
+const hex=s=>[...new TextEncoder().encode(s)].map(b=>b.toString(16).padStart(2,'0')).join(''),unhex=h=>{try{return new TextDecoder().decode(new Uint8Array(h.match(/../g).map(x=>parseInt(x,16)))).slice(0,40)}catch{return''}};
+const tag=()=>F0.id+($('place').value.trim()?'-h'+hex($('place').value.trim()):'');
+const save=()=>{try{localStorage.setItem('puzzle-escola',JSON.stringify({f:F0.id,p:$('place').value,a:$('auto').checked}))}catch{}};
+const choose=(f,quiet)=>{if(f!==F0&&!quiet)$('place').value='';F0=f;const m=f.up,d=m.up;$('sd').value=d.id;$('sm').innerHTML=opt(abc(d.kids));$('sm').value=m.id;$('sf').innerHTML=m.id=='4901'?'<option value="'+f.id+'">Não tem freguesia</option>':opt(abc(m.kids));$('sf').value=f.id;order();foc={d,m,f};ringU=f;dirty=true;if(!quiet)save();kick()};
+$('sd').onchange=e=>choose(abc(abc(by[e.target.value].kids)[0].kids)[0]);$('sm').onchange=e=>choose(abc(by[e.target.value].kids)[0]);$('sf').onchange=e=>choose(by[e.target.value]);
+for(const k of ['place','auto','manual'])$(k).oninput=save;
+const setup=()=>{setPlay(false);screen('setup');words('O puzzle de Portugal');$('text').textContent='Professor ou professora: escolha onde fica a escola. A história vai usar esse distrito, esse município e essa freguesia como exemplo.';fact('');foc={d:F0.up.up,m:F0.up,f:F0};go({ring:F0,b:()=>NB,pad:.08,p:{near:1,D:1,I:1,ring:1}})};
+$('start').onclick=()=>{save();S=story();show(0);setPlay($('auto').checked)};
+$('set').onclick=setup;
+$('link').onclick=async()=>{const u=URL0+'#'+tag(),b=$('link');try{await navigator.clipboard.writeText(u);b.textContent='Link copiado'}catch{$('text').textContent='Link desta aula: '+u}setTimeout(()=>b.textContent='Copiar link desta aula',2500)};
+$('full').onclick=async()=>{try{document.fullscreenElement?await document.exitFullscreen():await document.documentElement.requestFullscreen()}catch{$('full').hidden=true}};
+
+// ---- procurar
+const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const idx=[...M,...F.filter(u=>u.up.id!='4901')].map(u=>[norm(u.name),u]);
+const search=(q,hits,cb)=>{q.oninput=()=>{const s=norm(q.value.trim()),r=s.length<2?[]:idx.filter(x=>x[0].includes(s)).sort((a,b)=>(b[0].startsWith(s)-a[0].startsWith(s))||a[1].id.length-b[1].id.length||a[0].length-b[0].length).slice(0,6);
+  hits.innerHTML=r.map(([,u])=>`<button data-u="${u.id}">${esc(u.name)} <small>${u.id.length>4?'freguesia, '+esc(u.up.name):'município, '+esc(u.up.name)}</small></button>`).join('')||(s.length>1?'<small>Não encontrei esse nome.</small>':'')};
+ hits.onclick=e=>{const b=e.target.closest('button');if(b){q.value='';hits.innerHTML='';cb(by[b.dataset.u])}}};
+search($('q'),$('hits'),u=>choose(u.kids.length?abc(u.kids)[0]:u));search($('q2'),$('hits2'),u=>pick(u));
+
+// ---- explorar
+const pick=u=>{setPlay(false);if(mode!='explore')screen('explore');sel=u;fact('');
+ if(!u){words('Encontra a tua casa');$('text').textContent='Toca no mapa, no sítio onde moras, ou escreve o nome. Cada toque abre uma peça mais pequena.';go({b:()=>NB,pad:.08,p:{near:1,D:1,I:1,LD:1}});return}
+ const n=u.id.length,m=n>4?u.up:n>2?u:null,d=m?m.up:u;words(u.name);
+ if(n==2){$('text').innerHTML=`${isl(d)?'É uma ilha':'É um distrito'} com ${n1(u.kids.length,'município','municípios')}. Vivem aqui ${people(u.pop)}. Toca no teu município.`;go({d:u.id,b:()=>u.b,p:{D:1,I:1,fd:1,M:1,LM:1}})}
+ else if(n==4){$('text').innerHTML=u.id=='4901'?'É o único município sem freguesia. A câmara municipal trata de tudo.':`É um município. Fica aqui: <b>${esc(deD(d))}</b>. Tem ${n1(u.kids.length,'freguesia','freguesias')} e ${people(u.pop)}. Qual é a tua freguesia?`;go({d:d.id,m:u.id,b:()=>u.b,p:{D:1,I:1,fd:1,M:1,fm:1,F:u.id=='4901'?0:1,LF:u.id=='4901'?0:1,LM:u.id=='4901'?1:0}})}
+ else{$('text').innerHTML=`A tua morada no puzzle: freguesia <b>${esc(u.name)}</b>, município <b>${esc(m.name)}</b>, <b>${esc(deD(d))}</b>, Portugal, planeta Terra!`;go({d:d.id,m:m.id,f:u.id,b:()=>u.b,pad:.2,p:{D:1,I:1,fd:1,M:1,fm:1,F:1,ff:1,LF:1,junta:1}})}};
+$('home').onclick=()=>pick(null);$('again').onclick=()=>{S=story();show(0);setPlay($('auto').checked)};
+$('up').onclick=()=>sel?pick(sel.up||null):setup();
+const inside=(u,x,y)=>{g.save();g.setTransform(1,0,0,1,0,0);const r=g.isPointInPath(u.p,x,y,'evenodd');g.restore();return r};
+cv.onclick=e=>{const r=cv.getBoundingClientRect(),X=(e.clientX-r.left-ox)/K,Y=(e.clientY-r.top-oy)/K,far=P.near>.5;
+ const hit=us=>us.find(u=>{const x=X-(far?u.no[0]:0),y=Y-(far?u.no[1]:0);return x>=u.all[0]&&x<=u.all[2]&&y>=u.all[1]&&y<=u.all[3]&&inside(u,x,y)});
+ const nearest=()=>D.map(v=>[Math.hypot(v.c[0]+(far?v.no[0]:0)-X,v.c[1]+(far?v.no[1]:0)-Y)*K,v]).filter(v=>v[0]<30).sort((a,b)=>a[0]-b[0])[0]?.[1];
+ if(mode=='story'){$('next').click();return}
+ if(mode=='setup'){const f=hit(F)||(z=>z&&abc(abc(z.kids)[0].kids)[0])(nearest());if(f)choose(f);return}
+ const n=sel?sel.id.length:0;let u=n==6?hit(sel.up.kids):n==4&&sel.id=='4901'?null:n?hit(sel.kids):null;u||=hit(D);if(!u&&!n)u=nearest();if(u&&u!==sel)pick(u)};
+addEventListener('keydown',e=>{if(mode!='story'||/INPUT|SELECT/.test(e.target.tagName))return;if(e.key=='ArrowRight'||e.key=='PageDown')$('next').click();if((e.key=='ArrowLeft'||e.key=='PageUp')&&i)$('prev').click();if(e.key==' '&&e.target.tagName!='BUTTON'){e.preventDefault();$('play').click()}});
+
+const fromHash=()=>{const h=/^#(\d{6})(?:-h((?:[0-9a-f]{2}){1,160}))?$/.exec(location.hash);if(!h||!by[h[1]])return false;$('place').value=h[2]?unhex(h[2]):'';choose(by[h[1]],true);return true};
+addEventListener('hashchange',()=>{if(fromHash())setup()});
+const boot=s=>{let o={};try{o=JSON.parse(localStorage.getItem('puzzle-escola'))||{}}catch{}
+ $('place').value=s.p??o.p??'Coimbrões';if('a' in o)$(o.a?'auto':'manual').checked=true;
+ if(s.f&&by[s.f])choose(by[s.f],true);else if(!fromHash())choose(by[o.f]||F0,true);
+ size();if(s.mode=='story'){S=story();show(s.i||0,true)}else if(s.mode=='explore')pick(by[s.sel]||null);else setup();
+ const ro=new ResizeObserver(size);ro.observe($('map'));document.fonts?.ready.then(()=>{dirty=true;kick()})};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({mode,i,sel:sel?.id,f:F0.id,p:$('place').value}));hot?.ready?hot.ready(d=>boot(d||{})):boot(hot?.data||{});
+}
+</script>
+</body>
+</html>
